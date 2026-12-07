@@ -41,3 +41,14 @@ See:
 - [Interactive experience](project2/)
 - [Documentation](project2/Documentation.md)
 - [Source code](https://github.com/ReeceW18/ReeceW18.github.io/tree/main/CS5160-computer-graphics/project2/index.html)
+
+## Project 3 - Festival of Color and Lights
+
+VIDEO GOES HERE
+
+DESCRIPTION GOES HERE
+
+See:
+- [Interactive experience](project3/)
+- [Documentation](project3/Documentation.md)
+- [Source code](https://github.com/ReeceW18/ReeceW18.github.io/tree/main/CS5160-computer-graphics/project3/index.html)
