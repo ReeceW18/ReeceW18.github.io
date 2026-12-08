@@ -44,9 +44,16 @@ See:
 
 ## Project 3 - Festival of Color and Lights
 
-VIDEO GOES HERE
+<video controls preload="metadata" playsinline poster="/CS5160-computer-graphics/project3/assets/video-demo-thumbnail.png" width="100%" style="max-width: 800px; height: auto; background-color: #000;">
+  <source src="/CS5160-computer-graphics/project3/assets/video-demo.webm" type="video/webm">
+</video>
 
-DESCRIPTION GOES HERE
+This project involved implementation of our in class topics to explore lighting and materials with WebGL 2 shaders, including:
+- Phong lighting model (ambient, diffuse, and specular) with point and directional lights
+- UV texture mapping
+- barycentric coordinates (used for pulsing triangle effects)
+- 3D model loading and normal transformations
+- audio-synced lightshow mode
 
 See:
 - [Interactive experience](project3/)
