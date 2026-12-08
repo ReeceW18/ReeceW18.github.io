@@ -246,6 +246,9 @@ let currentTextureImage = null;
 let latestLoadId = 0;
 let latestTextureLoadId = 0;
 
+const modelCache = new Map();   // objUrl -> Promise<model>
+const textureCache = new Map(); // imageUrl -> Promise<{ texture, image }>
+
 function loadImage(url) {
   return new Promise((resolve, reject) => {
     const image = new Image();
@@ -314,11 +317,6 @@ function uploadModel(mesh) {
   };
 }
 
-function deleteModel(model) {
-  gl.deleteVertexArray(model.vao);
-  model.buffers.forEach((buffer) => gl.deleteBuffer(buffer));
-}
-
 function updateTexturePreview() {
   const previewWrap = document.getElementById('texture-preview-wrap');
   const previewCanvas = document.getElementById('texture-preview');
@@ -360,18 +358,53 @@ function updateTexturePreview() {
   }
 }
 
+function getOrLoadTexture(url) {
+  let promise = textureCache.get(url);
+  if (!promise) {
+    promise = loadImage(url)
+      .then((image) => ({
+        texture: createTexture(image),
+        image,
+      }))
+      .catch((err) => {
+        textureCache.delete(url);
+        throw err;
+      });
+    textureCache.set(url, promise);
+  }
+  return promise;
+}
+
+function getOrLoadModel(objUrl) {
+  let promise = modelCache.get(objUrl);
+  if (!promise) {
+    promise = Promise.all([
+      import('./obj-loader.js'),
+      fetch(objUrl).then((r) => {
+        if (!r.ok) throw new Error(`Could not load "${objUrl}".`);
+        return r.text();
+      }),
+    ])
+      .then(([{ parseOBJ }, objText]) => uploadModel(parseOBJ(objText)))
+      .catch((err) => {
+        modelCache.delete(objUrl);
+        throw err;
+      });
+    modelCache.set(objUrl, promise);
+  }
+  return promise;
+}
+
 async function loadTexture(name = null) {
   const url = name ? TEXTURES[name] : MODELS[currentModelName]?.texture;
   if (!url) throw new Error(`No texture found for "${name ?? currentModelName}".`);
 
   const loadId = ++latestTextureLoadId;
-  const image = await loadImage(url);
+  const { texture, image } = await getOrLoadTexture(url);
   if (loadId !== latestTextureLoadId) return;
 
   currentTextureName = name;
-  const newTexture = createTexture(image);
-  if (currentTexture) gl.deleteTexture(currentTexture);
-  currentTexture = newTexture;
+  currentTexture = texture;
   currentTextureImage = image;
   updateTexturePreview();
   syncModelAndTextureUI();
@@ -385,16 +418,9 @@ async function loadModel(name) {
   if (modelSelect) modelSelect.value = name;
 
   const loadId = ++latestLoadId;
-  const [{ parseOBJ }, objText] = await Promise.all([
-    import('./obj-loader.js'),
-    fetch(files.obj).then((r) => r.text()),
-  ]);
+  const newModel = await getOrLoadModel(files.obj);
   if (loadId !== latestLoadId) return;
 
-  const mesh = parseOBJ(objText);
-  const newModel = uploadModel(mesh);
-
-  if (currentModel) deleteModel(currentModel);
   currentModel = newModel;
   currentModelName = name;
   MODEL_TRANSFORM.rotation[1] = name === 'spot' ? Math.PI : 0;
