@@ -317,6 +317,38 @@ function uploadModel(mesh) {
   };
 }
 
+function getUVWireframeOverlay(model, w, h) {
+  if (!model.uvOverlayCache) {
+    model.uvOverlayCache = new Map();
+  }
+  const key = `${w}x${h}`;
+  let overlay = model.uvOverlayCache.get(key);
+  if (!overlay) {
+    overlay = document.createElement('canvas');
+    overlay.width = w;
+    overlay.height = h;
+    const octx = overlay.getContext('2d');
+    const { uvs, indices } = model;
+
+    octx.beginPath();
+    for (let i = 0; i < indices.length; i += 3) {
+      const i0 = indices[i] * 2;
+      const i1 = indices[i + 1] * 2;
+      const i2 = indices[i + 2] * 2;
+      octx.moveTo(uvs[i0] * w, uvs[i0 + 1] * h);
+      octx.lineTo(uvs[i1] * w, uvs[i1 + 1] * h);
+      octx.lineTo(uvs[i2] * w, uvs[i2 + 1] * h);
+      octx.closePath();
+    }
+    octx.strokeStyle = 'rgba(248, 169, 50, 0.7)';
+    octx.lineWidth = 1;
+    octx.stroke();
+
+    model.uvOverlayCache.set(key, overlay);
+  }
+  return overlay;
+}
+
 function updateTexturePreview() {
   const previewWrap = document.getElementById('texture-preview-wrap');
   const previewCanvas = document.getElementById('texture-preview');
@@ -333,28 +365,15 @@ function updateTexturePreview() {
   const w = 512;
   const aspect = currentTextureImage.naturalHeight / (currentTextureImage.naturalWidth || 1);
   const h = Math.max(1, Math.round(w * aspect));
-  previewCanvas.width = w;
-  previewCanvas.height = h;
+  if (previewCanvas.width !== w) previewCanvas.width = w;
+  if (previewCanvas.height !== h) previewCanvas.height = h;
 
   const ctx = previewCanvas.getContext('2d');
   ctx.clearRect(0, 0, w, h);
   ctx.drawImage(currentTextureImage, 0, 0, w, h);
 
   if (currentModel && currentModel.hasUVs) {
-    const { uvs, indices } = currentModel;
-    ctx.beginPath();
-    for (let i = 0; i < indices.length; i += 3) {
-      const i0 = indices[i] * 2;
-      const i1 = indices[i + 1] * 2;
-      const i2 = indices[i + 2] * 2;
-      ctx.moveTo(uvs[i0] * w, uvs[i0 + 1] * h);
-      ctx.lineTo(uvs[i1] * w, uvs[i1 + 1] * h);
-      ctx.lineTo(uvs[i2] * w, uvs[i2 + 1] * h);
-      ctx.closePath();
-    }
-    ctx.strokeStyle = 'rgba(248, 169, 50, 0.7)';
-    ctx.lineWidth = 1;
-    ctx.stroke();
+    ctx.drawImage(getUVWireframeOverlay(currentModel, w, h), 0, 0);
   }
 }
 
